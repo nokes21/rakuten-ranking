@@ -410,7 +410,17 @@ const clip = (s, n) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const sized = (u, px) => (u ? u.replace(/_ex=\d+x\d+/, `_ex=${px}x${px}`) : '');
 const AFF_REL = 'nofollow sponsored noopener';
 
-function layout({ title, description, canonical, depth, body, jsonLd }) {
+function sidebar(root, current) {
+  const groups = [...new Set(genres.map((g) => g.group))];
+  const home = `<a class="side-home${current ? '' : ' on'}" href="${root}">トップ(急上昇)</a>`;
+  const list = groups.map((gr) => `<div class="side-grp"><span class="side-grp-name">${esc(gr)}</span><ul>${
+    genres.filter((g) => g.group === gr).map((g) =>
+      `<li><a class="${g.slug === current ? 'on' : ''}" href="${root}${g.slug}/"${g.slug === current ? ' aria-current="page"' : ''}>${esc(g.name)}</a></li>`).join('')}</ul></div>`).join('');
+  return `<aside class="side"><details class="side-box" open><summary>ジャンル一覧</summary>${home}${list}</details></aside>
+<script>if(matchMedia('(max-width:820px)').matches){var d=document.querySelector('.side-box');if(d)d.removeAttribute('open')}</script>`;
+}
+
+function layout({ title, description, canonical, depth, body, jsonLd, current = null }) {
   const root = depth === 0 ? './' : '../'.repeat(depth);
   const verify = site.googleSiteVerification
     ? `<meta name="google-site-verification" content="${esc(site.googleSiteVerification)}">` : '';
@@ -437,9 +447,12 @@ ${ld}
 <header class="header"><div class="wrap">
   <a class="logo" href="${root}">${esc(site.name)}</a>
 </div></header>
-<main class="wrap">
+<div class="wrap shell">
+${sidebar(root, current)}
+<main class="main">
 ${body}
 </main>
+</div>
 <footer class="footer"><div class="wrap">
   <p>${IS_SHEET
     ? '順位は各ページ記載の更新日時時点の情報です。価格・在庫・送料・クーポンは時間とともに変わります。購入前に、必ず楽天市場の商品ページでご確認ください。リンク先は楽天市場の商品ページです。'
@@ -546,7 +559,7 @@ function miniList(items, { prevLabel, genre }) {
 const CSS = `
 :root{--bg:#f6f6f4;--fg:#222;--sub:#666;--line:#e3e3df;--card:#fff;--red:#bf0000;--up:#d4380d;--down:#1d6fb8;}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
-a{color:inherit}.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .pr-bar{background:#fff7e0;border-bottom:1px solid #f0e0a8;font-size:12px;padding:6px 16px;text-align:center;color:#6b5a1a}
 .header{background:var(--red);color:#fff}.header .wrap{padding:12px 16px}.logo{font-weight:700;font-size:18px;text-decoration:none}
 h1{font-size:22px;margin:24px 0 4px}h2{font-size:17px;margin:32px 0 10px;border-left:4px solid var(--red);padding-left:10px}
@@ -575,9 +588,24 @@ h1{font-size:22px;margin:24px 0 4px}h2{font-size:17px;margin:32px 0 10px;border-
 .mini{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px}
 .mthumb{flex:none;width:56px;height:56px;background:#fafafa;border-radius:4px;overflow:hidden}.mthumb img{width:100%;height:100%;object-fit:contain}
 .mbody{font-size:13px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.mrank{font-weight:700}.mname{flex-basis:100%;text-decoration:none;font-weight:600}.mprice{color:var(--red);font-weight:700}.where{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:4px;padding:0 4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.panel h3{margin:0 0 6px;font-size:15px}.panel a.more{font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.panel h3{margin:0 0 6px;font-size:15px}.panel a.more{font-size:12px}
 .panel ol{margin:0;padding-left:1.4em;font-size:13px}.panel li{margin:2px 0}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;margin-top:16px}
+.side-box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;font-size:13px}
+.side-box summary{font-weight:700;cursor:pointer;padding:4px 0;list-style:none}.side-box summary::-webkit-details-marker{display:none}
+.side-home{display:block;margin:4px 0 8px;padding:4px 8px;border-radius:6px;text-decoration:none;font-weight:600}
+.side-grp{margin-top:8px}.side-grp-name{font-size:11px;color:var(--sub);font-weight:600}.side-grp ul{list-style:none;margin:2px 0 0;padding:0}
+.side-box a{display:block;padding:3px 8px;border-radius:6px;text-decoration:none}.side-box a:hover{background:#f3f3f0}
+.side-box a.on,.side-home.on{background:var(--red);color:#fff}
+.main{min-width:0}
+.top5{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.top5 li{display:flex;gap:10px;align-items:center}
+.top5 .t5img{flex:none;width:64px;height:64px;background:#fafafa;border:1px solid var(--line);border-radius:6px;overflow:hidden;position:relative}.t5img img{width:100%;height:100%;object-fit:contain}
+.t5img b{position:absolute;left:0;top:0;background:var(--red);color:#fff;font-size:11px;line-height:1;padding:3px 5px;border-radius:0 0 6px 0}
+.top5 .t5name{font-size:13px;line-height:1.45;text-decoration:none;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.top5 .t5name:hover{text-decoration:underline}
 .footer{margin-top:40px;border-top:1px solid var(--line);padding:16px 0 40px;font-size:12px;color:var(--sub)}
+@media(max-width:820px){.shell{grid-template-columns:minmax(0,1fr);gap:0}.side{position:static;max-height:none}}
 @media(max-width:560px){h1{font-size:19px}.item{grid-template-columns:44px 88px 1fr;gap:8px;padding:10px}.item.norank{grid-template-columns:88px 1fr}.thumb{width:88px;height:88px}.price{font-size:16px}}
 `;
 
@@ -664,8 +692,12 @@ async function main() {
     : '';
 
   const panels = live.map((g) => {
-    const top = R[g.slug].items.slice(0, 5).map((it) => `<li>${esc(clip(it.name, 28))}</li>`).join('');
-    return `<section class="panel"><h3>${esc(g.name)}</h3><ol>${top}</ol><a class="more" href="${g.slug}/">${esc(g.name)}ランキングをもっと見る →</a></section>`;
+    const top = R[g.slug].items.slice(0, 5).map((it) => {
+      const href = it.aff || it.url;
+      const img = sized(it.img, 128);
+      return `<li><a class="t5img" href="${esc(href)}" target="_blank" rel="${AFF_REL}">${img ? `<img src="${esc(img)}" alt="${esc(clip(it.name, 30))}" loading="lazy" width="64" height="64">` : ''}<b>${it.rank}位</b></a><a class="t5name" href="${esc(href)}" target="_blank" rel="${AFF_REL}">${esc(clip(it.name, 50))}</a></li>`;
+    }).join('');
+    return `<section class="panel"><h3><a href="${g.slug}/" style="text-decoration:none">${esc(g.name)}</a></h3><ul class="top5">${top}</ul><a class="more" href="${g.slug}/">${esc(g.name)}ランキングをもっと見る →</a></section>`;
   }).join('');
 
   await writeFile(path.join(DIST, 'index.html'), layout({
@@ -676,7 +708,6 @@ async function main() {
     jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: `${site.baseUrl}/` }],
     body: `<h1>${esc(site.name)}</h1>
 <p class="lead">${esc(site.description)}(${esc(NOW_LABEL)} 更新)</p>
-${allGenresNav('')}
 ${moverHtml}
 <h2>ジャンル別ランキング</h2>
 <div class="grid">${panels}</div>`,
@@ -706,7 +737,6 @@ ${moverHtml}
     const body = `<h1>楽天市場 ${esc(g.name)}ランキング</h1>
 <p class="lead">${esc(g.name)}ジャンルのリアルタイムランキング TOP${items.length}。${stale ? `${esc(dateLabel)}時点のデータです。` : `${esc(NOW_LABEL)} に更新しました。`}</p>
 ${staleBanner}${histNote}
-${sameGroupNav(g.slug)}
 <h2>${stale ? '注目商品' : '今日の注目商品'} TOP${Math.min(5, items.length)}</h2>
 <p class="lead">順位に加えて、${stale ? '' : `急上昇・新着・${hasDetail ? '値下がり・' : ''}連続ランクインを加味して`}選んでいます。</p>
 ${miniList(pickHighlights(items), { prevLabel: label })}
@@ -718,8 +748,7 @@ ${trend ? `<h2>${esc(g.name)}ランキングの傾向</h2>
 <h2>${esc(g.name)}ランキング TOP${items.length}</h2>
 <p class="lead">矢印は${esc(label)}比の順位変動、折れ線は直近${TREND_DAYS}日の順位推移(上ほど上位)です。</p>
 <ul class="list">${items.map((it) => card(it, { prevLabel: label })).join('\n')}</ul>
-<h2>ほかのジャンルのランキング</h2>
-${allGenresNav('../', g.slug)}`;
+`;
 
     const descParts = [`楽天市場の${g.name}ジャンルで今売れている商品TOP${items.length}。`];
     if (!stale && meta.hasPrev) {
@@ -733,6 +762,7 @@ ${allGenresNav('../', g.slug)}`;
       description: descParts.join(''),
       canonical: `${site.baseUrl}/${g.slug}/`,
       depth: 1,
+      current: g.slug,
       jsonLd: [
         {
           '@context': 'https://schema.org', '@type': 'BreadcrumbList',
