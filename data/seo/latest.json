@@ -1,0 +1,103 @@
+{
+ "generated": "2026-12-07T07:14:33.713Z",
+ "site": "https://nokes21.github.io/rakuten-ranking/",
+ "period": {
+  "startDate": "2026-11-28",
+  "endDate": "2026-12-04"
+ },
+ "prevPeriod": {
+  "startDate": "2026-11-21",
+  "endDate": "2026-11-27"
+ },
+ "total": {
+  "clicks": 0,
+  "impressions": 0,
+  "ctr": 0,
+  "position": 0
+ },
+ "prevTotal": {
+  "clicks": 0,
+  "impressions": 0,
+  "ctr": 0,
+  "position": 0
+ },
+ "queries": [],
+ "pages": [],
+ "daily": [],
+ "sitemaps": [
+  {
+   "path": "https://nokes21.github.io/rakuten-ranking/sitemap.xml",
+   "errors": "0",
+   "warnings": "0",
+   "submitted": []
+  }
+ ],
+ "index": [
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/",
+   "verdict": "PASS",
+   "state": "送信して登録されました",
+   "lastCrawl": "2026-12-07T07:05:35Z"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/ldyfashion/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/shoes/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/bag/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/accessory/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/gourmet/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/pcgadget/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/homeapp/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/kitchen/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/beautycosme/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/games/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/books/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/baby/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  }
+ ]
+}
