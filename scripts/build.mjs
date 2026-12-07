@@ -435,6 +435,12 @@ function layout({ title, description, canonical, depth, body, jsonLd, current = 
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
 ${verify}
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="theme-color" content="#bf0000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23bf0000'/%3E%3Ctext x='16' y='23' font-size='20' font-weight='700' text-anchor='middle' fill='white'%3E1%3C/text%3E%3C/svg%3E">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="${esc(site.name)}">
+<meta name="twitter:card" content="summary">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
@@ -443,7 +449,6 @@ ${verify}
 ${ld}
 </head>
 <body>
-<div class="pr-bar">【PR】当サイトは楽天アフィリエイトを利用しています。リンク経由でのご購入により、運営者に報酬が発生する場合があります。</div>
 <header class="header"><div class="wrap">
   <a class="logo" href="${root}">${esc(site.name)}</a>
 </div></header>
@@ -454,6 +459,7 @@ ${body}
 </main>
 </div>
 <footer class="footer"><div class="wrap">
+  <p class="pr-bar">【PR】当サイトは楽天アフィリエイトを利用しています。リンク経由でのご購入により、運営者に報酬が発生する場合があります。</p>
   <p>${IS_SHEET
     ? '順位は各ページ記載の更新日時時点の情報です。価格・在庫・送料・クーポンは時間とともに変わります。購入前に、必ず楽天市場の商品ページでご確認ください。リンク先は楽天市場の商品ページです。'
     : '順位・価格・在庫は各ページ記載の更新日時時点の情報です。購入前に、必ず楽天市場の商品ページで最新の価格・在庫・送料をご確認ください。リンク先は楽天市場の商品ページです。'}</p>
@@ -560,9 +566,10 @@ const CSS = `
 :root{--bg:#f6f6f4;--fg:#222;--sub:#666;--line:#e3e3df;--card:#fff;--red:#bf0000;--up:#d4380d;--down:#1d6fb8;}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
 a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-.pr-bar{background:#fff7e0;border-bottom:1px solid #f0e0a8;font-size:12px;padding:6px 16px;text-align:center;color:#6b5a1a}
+.pr-bar{background:#fff7e0;border:1px solid #f0e0a8;border-radius:6px;font-size:12px;padding:8px 12px;color:#6b5a1a}
 .header{background:var(--red);color:#fff}.header .wrap{padding:12px 16px}.logo{font-weight:700;font-size:18px;text-decoration:none}
 h1{font-size:22px;margin:24px 0 4px}h2{font-size:17px;margin:32px 0 10px;border-left:4px solid var(--red);padding-left:10px}
+.crumb{font-size:12px;color:var(--sub);margin-top:16px}.crumb a{color:var(--sub)}
 .lead{color:var(--sub);margin:0 0 16px;font-size:13px}
 .stale{background:#fff1f0;border:1px solid #ffccc7;color:#a8071a;border-radius:8px;padding:8px 12px;font-size:13px;margin:12px 0}
 .note{background:#f0f7ff;border:1px solid #cfe3f7;color:#26527a;border-radius:8px;padding:8px 12px;font-size:13px;margin:12px 0}
@@ -734,7 +741,8 @@ ${moverHtml}
       ? `<p class="note">順位の変動・${hasDetail ? '価格の変化・' : ''}7日間の推移は、データが溜まる2日目以降に表示されます。</p>` : '';
     const trend = trendText(g, items, meta, stale);
 
-    const body = `<h1>楽天市場 ${esc(g.name)}ランキング</h1>
+    const body = `<nav class="crumb" aria-label="パンくず"><a href="../">${esc(site.name)}</a> › <span>${esc(g.group)}</span> › <b>${esc(g.name)}ランキング</b></nav>
+<h1>楽天市場 ${esc(g.name)}ランキング</h1>
 <p class="lead">${esc(g.name)}ジャンルのリアルタイムランキング TOP${items.length}。${stale ? `${esc(dateLabel)}時点のデータです。` : `${esc(NOW_LABEL)} に更新しました。`}</p>
 ${staleBanner}${histNote}
 <h2>${stale ? '注目商品' : '今日の注目商品'} TOP${Math.min(5, items.length)}</h2>
@@ -758,7 +766,7 @@ ${trend ? `<h2>${esc(g.name)}ランキングの傾向</h2>
 
     await mkdir(path.join(DIST, g.slug), { recursive: true });
     await writeFile(path.join(DIST, g.slug, 'index.html'), layout({
-      title: `楽天${g.name}ランキング｜売れ筋・急上昇商品を毎日更新`,
+      title: `楽天${g.name}ランキング【${dateLabel}${stale ? '時点' : '更新'}】売れ筋TOP${items.length}`,
       description: descParts.join(''),
       canonical: `${site.baseUrl}/${g.slug}/`,
       depth: 1,
@@ -774,7 +782,7 @@ ${trend ? `<h2>${esc(g.name)}ランキングの傾向</h2>
         {
           '@context': 'https://schema.org', '@type': 'ItemList',
           name: `楽天市場 ${g.name}ランキング`,
-          itemListElement: items.slice(0, 10).map((it) => ({ '@type': 'ListItem', position: it.rank, name: it.name })),
+          itemListElement: items.slice(0, 20).map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, ...(it.img ? { image: sized(it.img, 400) } : {}) })),
         },
       ],
       body,
@@ -785,6 +793,11 @@ ${trend ? `<h2>${esc(g.name)}ランキングの傾向</h2>
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
     urls.map((u) => `  <url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod></url>`).join('\n')}\n</urlset>\n`;
   await writeFile(path.join(DIST, 'sitemap.xml'), sitemap);
+  await writeFile(path.join(DIST, '404.html'), layout({
+    title: `ページが見つかりません｜${site.name}`, description: 'お探しのページは見つかりませんでした。',
+    canonical: `${site.baseUrl}/`, depth: 0,
+    body: `<h1>ページが見つかりません</h1><p class="lead">左のジャンル一覧から、ランキングをお選びください。</p>`,
+  }).replace('index,follow', 'noindex,follow').replace(/href="\.\//g, `href="${site.baseUrl}/`).replace(/href="(?=[a-z0-9]+\/")/g, `href="${site.baseUrl}/`));
 
   const staleCount = live.length - freshCount;
   console.log(`完了: 最新${freshCount}ジャンル${staleCount ? ` / 古いデータ${staleCount}ジャンル` : ''} → dist/ (${urls.length}ページ)`);
