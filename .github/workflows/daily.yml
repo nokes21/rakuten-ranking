@@ -2,7 +2,7 @@ name: Update ranking and deploy
 
 on:
   schedule:
-    - cron: '30 20 * * *' # 毎日 05:30 JST
+    - cron: '30 0 * * *' # 毎日 09:30 JST(スプレッドシートの更新は毎朝8:51ごろ)
   workflow_dispatch:
   push:
     branches: [main]

@@ -3,7 +3,10 @@
 //
 // 環境変数:
 //   RAKUTEN_APP_ID / RAKUTEN_ACCESS_KEY ... 楽天ウェブサービスの認証情報(GitHub Secrets)
-//   MOCK=1                               ... APIを呼ばずダミーデータで生成(動作確認用)
+//   RANKING_SOURCE=api|sheet             ... データの取得元(既定は config/site.json の source)
+//   SHEET_PUB_ID                         ... sheet モード: スプレッドシートの「ウェブに公開」ID(既定は site.json の sheetPubId)
+//   SHEET_CSV_DIR                        ... sheet モード: ネットを使わずローカルのCSV(<gid>.csv)を読む(動作確認用)
+//   MOCK=1                               ... 外部に接続せずダミーデータで生成(動作確認用)
 //   BUILD_DATE=YYYY-MM-DD                ... 日付を上書き(動作確認用)
 
 import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
@@ -18,7 +21,11 @@ const ENDPOINT = 'https://openapi.rakuten.co.jp/ichibaranking/api/IchibaItem/Ran
 
 const site = JSON.parse(await readFile(path.join(ROOT, 'config/site.json'), 'utf8'));
 const allGenres = JSON.parse(await readFile(path.join(ROOT, 'config/genres.json'), 'utf8'));
-const genres = allGenres.filter((g) => g.enabled);
+const IS_SHEET = (process.env.RANKING_SOURCE || site.source || 'api') === 'sheet';
+const SHEET_PUB_ID = process.env.SHEET_PUB_ID || site.sheetPubId || '';
+const SHEET_CSV_DIR = process.env.SHEET_CSV_DIR || '';
+// sheet モードでは、スプレッドシートにタブがあるジャンルだけを対象にする
+let genres = allGenres.filter((g) => g.enabled && (!IS_SHEET || g.sheet));
 
 const MOCK = process.env.MOCK === '1';
 const APP_ID = process.env.RAKUTEN_APP_ID;
@@ -102,6 +109,117 @@ async function fetchRanking(genre) {
     throw new Error(`HTTP ${res.status}: ${body}`);
   }
   throw new Error('リトライ上限');
+}
+
+// ---------------------------------------------------------------- スプレッドシート取得(楽天ウェブサービスを使わない場合)
+// 各ジャンルのタブ: 1行目=「更新日時」「日時」…、2行目以降=A:順位 B:商品名 C:アフィリエイトURL D:画像URL
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' };
+const unescapeHtml = (s) => s.replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, k) => HTML_ENTITIES[k]);
+
+// 商品名の整形: クーポン・セール・日付などの宣伝文句は、期限が過ぎると誤解を招くため取り除く
+const PROMO_WORDS = /(クーポン|OFF|オフ|[％%]|ポイント|P\d+倍|\d+倍|送料|無料|セール|SALE|限定|本日|先着|予約|まで|[〜~～]|円|当日|即日|ランキング|獲得|受賞|冠|\d位|最安|特価|半額|マラソン|スーパー|あす楽|メール便|\d{1,2}\/\d{1,2}|\d{1,2}月\d{1,2}日)/i;
+const PROMO_PHRASES = [
+  /(?:楽天)?スーパー(?:SALE|セール)(?:限定)?/gi,
+  /お買い?物マラソン(?:限定)?/g,
+  /ポイント\d+倍|P\d+倍/g,
+  /\d+[%％]\s*OFF(?:クーポン)?/gi,
+  /クーポン(?:利用|配布中|有り?)?/g,
+  /送料無料/g,
+  /(?:\d+[^\s\d]{0,8})?が[\d,]+円(?:ポッキリ|均一|[～〜~])?/g, // 「3パックが3,980円」のような価格の言い回し
+  /\d{1,2}(?:\/|月)\d{1,2}日?(?:\s*\d{1,2}[:：時]\d{0,2}分?)?\s*(?:まで|～|〜|~|から|以降)/g,
+  /\d{1,2}[:：]\d{2}\s*(?:まで|～|〜|~|から)/g,
+];
+function cleanName(raw) {
+  const original = unescapeHtml(String(raw)).replace(/\s+/g, ' ').trim();
+  let s = original;
+  const dropIfPromo = (re) => { s = s.replace(re, (m) => (PROMO_WORDS.test(m) ? ' ' : m)); };
+  dropIfPromo(/【[^】]*】/g);
+  dropIfPromo(/＼[^／]*／/g);
+  dropIfPromo(/[★☆◆◇■□●○▼▲♪][^★☆◆◇■□●○▼▲♪]{0,40}[★☆◆◇■□●○▼▲♪]/g);
+  for (const re of PROMO_PHRASES) s = s.replace(re, ' ');
+  s = s.replace(/[＼／]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s|｜!！:：・-]+/, '').trim();
+  return s.length >= 6 ? s : original; // 整形で短くなりすぎたら元の名前を使う
+}
+
+// アフィリエイトURLの pc= から「ショップ:商品」形式の商品コードと商品ページURLを取り出す
+function parseAffUrl(aff) {
+  const m = /[?&]pc=([^&]+)/.exec(aff);
+  let target = m ? m[1] : '';
+  try { target = decodeURIComponent(target); } catch { /* そのまま使う */ }
+  const mm = /^https:\/\/item\.rakuten\.co\.jp\/([^/?#]+)\/([^/?#]+)/.exec(target);
+  if (!mm) return null;
+  return { code: `${mm[1].toLowerCase()}:${mm[2].toLowerCase()}`, url: `https://item.rakuten.co.jp/${mm[1]}/${mm[2]}/` };
+}
+
+async function readSheetCsv(genre) {
+  const gid = genre.sheet.gid;
+  if (SHEET_CSV_DIR) return readFile(path.join(SHEET_CSV_DIR, `${gid}.csv`), 'utf8');
+  const url = `https://docs.google.com/spreadsheets/d/e/${SHEET_PUB_ID}/pub?gid=${gid}&single=true&output=csv`;
+  let lastError = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await fetch(url, { headers: { 'User-Agent': 'rakuten-ranking-site' } });
+    if (res.ok) return res.text();
+    lastError = `HTTP ${res.status}`;
+    if (res.status !== 429 && res.status < 500) break;
+    await sleep(1500 * attempt);
+  }
+  throw new Error(`シートの取得に失敗しました(${lastError})。「ウェブに公開」の設定を確認してください`);
+}
+
+async function fetchSheetRanking(genre) {
+  const text = await readSheetCsv(genre);
+  const rows = parseCsv(text.replace(/^﻿/, ''));
+
+  // 鮮度チェック: 1行目の更新日時が今日でなければ、更新が止まっているとみなす
+  const stamp = String(rows[0]?.[1] ?? '');
+  const d = /(\d{4})\/(\d{1,2})\/(\d{1,2})/.exec(stamp);
+  if (!d) throw new Error(`シートの更新日時を読み取れません("${stamp}")`);
+  const srcDate = `${d[1]}-${d[2].padStart(2, '0')}-${d[3].padStart(2, '0')}`;
+  if (srcDate < TODAY) throw new Error(`シートの更新が止まっています(最終更新 ${srcDate})`);
+
+  const items = [];
+  const seen = new Set();
+  for (const r of rows.slice(1)) {
+    const rank = Number(String(r[0] ?? '').trim());
+    if (!Number.isInteger(rank) || rank < 1) continue;
+    const name = cleanName(r[1] ?? '');
+    const aff = String(r[2] ?? '').trim();
+    const img = String(r[3] ?? '').trim();
+    if (!name || !/^https:\/\/hb\.afl\.rakuten\.co\.jp\//.test(aff)) continue;
+    const item = parseAffUrl(aff);
+    if (!item || seen.has(item.code)) continue;
+    seen.add(item.code);
+    items.push({
+      rank, code: item.code, name, price: 0, url: item.url, aff,
+      img: /^https:\/\//.test(img) ? img : '',
+      review: 0, reviewCount: 0, shop: '', freeShipping: false, pointRate: 1,
+    });
+  }
+  items.sort((a, b) => a.rank - b.rank);
+  return items.slice(0, site.topN);
 }
 
 // 動作確認用のダミーデータ(MOCK=1 のときだけ使用)
@@ -256,27 +374,29 @@ const pickNew = (items, n = 5) => items.filter((i) => i.isNew).sort((a, b) => a.
 const pickCuts = (items, n = 5) => items.filter((i) => i.priceDiff < 0 && i.price - i.priceDiff > 0)
   .sort((a, b) => a.priceDiff / (a.price - a.priceDiff) - b.priceDiff / (b.price - b.priceDiff)).slice(0, n);
 
-// ジャンルの傾向(データから機械的に作る事実ベースの文章)
+// ジャンルの傾向(データから機械的に作る事実ベースの文章)。価格・レビューがない場合は順位の動きだけで作る
 function trendText(g, items, meta, stale) {
-  const prices = items.map((i) => i.price).filter((p) => p > 0);
-  const free = items.filter((i) => i.freeShipping).length;
-  const reviewed = items.filter((i) => i.reviewCount > 0);
-  const avgReview = reviewed.length ? reviewed.reduce((s, i) => s + i.review, 0) / reviewed.length : 0;
-  const shopCount = new Map();
-  for (const i of items) shopCount.set(i.shop, (shopCount.get(i.shop) ?? 0) + 1);
-  const [topShop, topShopN] = [...shopCount.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-
+  const hasDetail = items.some((i) => i.price > 0);
   const parts = [];
-  if (prices.length) {
+  if (hasDetail) {
+    const prices = items.map((i) => i.price).filter((p) => p > 0);
+    const free = items.filter((i) => i.freeShipping).length;
+    const reviewed = items.filter((i) => i.reviewCount > 0);
+    const avgReview = reviewed.length ? reviewed.reduce((s, i) => s + i.review, 0) / reviewed.length : 0;
+    const shopCount = new Map();
+    for (const i of items) shopCount.set(i.shop, (shopCount.get(i.shop) ?? 0) + 1);
+    const [topShop, topShopN] = [...shopCount.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
     parts.push(`TOP${items.length}の価格の中央値は${yen(Math.round(median(prices)))}、価格帯は${yen(Math.min(...prices))}〜${yen(Math.max(...prices))}です。`);
+    parts.push(`送料無料の商品は${free}件(${Math.round((free / items.length) * 100)}%)${avgReview ? `、レビュー平均は${avgReview.toFixed(2)}` : ''}です。`);
+    if (topShopN >= 3 && topShop) parts.push(`「${topShop}」の商品が${topShopN}件ランクインしています。`);
   }
-  parts.push(`送料無料の商品は${free}件(${Math.round((free / items.length) * 100)}%)${avgReview ? `、レビュー平均は${avgReview.toFixed(2)}` : ''}です。`);
-  if (topShopN >= 3) parts.push(`「${topShop}」の商品が${topShopN}件ランクインしています。`);
   if (!stale && meta.hasPrev) {
     const up = items.filter((i) => i.delta >= 5).length;
     const nw = items.filter((i) => i.isNew).length;
     const cut = items.filter((i) => i.priceDiff < 0).length;
-    parts.push(`${meta.prevLabel}から新しくランクインしたのは${nw}件、5位以上順位を上げたのは${up}件、価格が下がったのは${cut}件でした。`);
+    const longRun = items.filter((i) => i.streak >= 7).length;
+    parts.push(`${meta.prevLabel}から新しくランクインしたのは${nw}件、5位以上順位を上げたのは${up}件${hasDetail ? `、価格が下がったのは${cut}件` : ''}でした。`);
+    if (longRun > 0) parts.push(`7日以上連続でランクインしている商品は${longRun}件です。`);
   }
   return parts.join('');
 }
@@ -321,8 +441,10 @@ ${ld}
 ${body}
 </main>
 <footer class="footer"><div class="wrap">
-  <p>順位・価格・在庫は各ページ記載の更新日時時点の情報です。購入前に、必ず楽天市場の商品ページで最新の価格・在庫・送料をご確認ください。リンク先は楽天市場の商品ページです。</p>
-  <p><a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a></p>
+  <p>${IS_SHEET
+    ? '順位は各ページ記載の更新日時時点の情報です。価格・在庫・送料・クーポンは時間とともに変わります。購入前に、必ず楽天市場の商品ページでご確認ください。リンク先は楽天市場の商品ページです。'
+    : '順位・価格・在庫は各ページ記載の更新日時時点の情報です。購入前に、必ず楽天市場の商品ページで最新の価格・在庫・送料をご確認ください。リンク先は楽天市場の商品ページです。'}</p>
+  ${IS_SHEET ? '' : '<p><a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a></p>'}
 </div></footer>
 </body>
 </html>
@@ -397,8 +519,8 @@ function card(it, { showRank = true, prevLabel = '前日', sub = '' } = {}) {
   <a class="thumb" href="${esc(href)}" target="_blank" rel="${AFF_REL}">${img ? `<img src="${esc(img)}" alt="${esc(clip(it.name, 40))}" loading="lazy" width="120" height="120">` : '<span class="noimg">No Image</span>'}</a>
   <div class="info">
     <a class="name" href="${esc(href)}" target="_blank" rel="${AFF_REL}">${esc(clip(it.name, 70))}</a>
-    <div class="price">${yen(it.price)}${priceNote(it, prevLabel)}</div>
-    <div class="meta">${stars}${it.freeShipping ? '<span class="tag">送料無料</span>' : ''}${it.pointRate > 1 ? `<span class="tag">ポイント${it.pointRate}倍</span>` : ''}<span class="shop">${esc(it.shop)}</span></div>
+    ${it.price > 0 ? `<div class="price">${yen(it.price)}${priceNote(it, prevLabel)}</div>` : ''}
+    ${stars || it.freeShipping || it.pointRate > 1 || it.shop ? `<div class="meta">${stars}${it.freeShipping ? '<span class="tag">送料無料</span>' : ''}${it.pointRate > 1 ? `<span class="tag">ポイント${it.pointRate}倍</span>` : ''}${it.shop ? `<span class="shop">${esc(it.shop)}</span>` : ''}</div>` : ''}
     ${sub}${reasonTags(it, prevLabel) ? `<div class="tags">${reasonTags(it, prevLabel)}</div>` : ''}
     ${spark || trend ? `<div class="trend">${spark}${trend}</div>` : ''}
     <a class="btn" href="${esc(href)}" target="_blank" rel="${AFF_REL}">楽天市場で見る</a>
@@ -416,7 +538,7 @@ function miniList(items, { prevLabel, genre }) {
   <a class="mthumb" href="${esc(href)}" target="_blank" rel="${AFF_REL}">${img ? `<img src="${esc(img)}" alt="${esc(clip(it.name, 30))}" loading="lazy" width="56" height="56">` : ''}</a>
   <div class="mbody"><span class="mrank">${it.rank}位</span>${deltaBadge(it)}${where}
     <a class="mname" href="${esc(href)}" target="_blank" rel="${AFF_REL}">${esc(clip(it.name, 56))}</a>
-    <span class="mprice">${yen(it.price)}${priceNote(it, prevLabel)}</span>${reasonTags(it, prevLabel)}</div>
+    ${it.price > 0 ? `<span class="mprice">${yen(it.price)}${priceNote(it, prevLabel)}</span>` : ''}${reasonTags(it, prevLabel)}</div>
 </li>`;
   }).join('\n')}</ul>`;
 }
@@ -462,9 +584,13 @@ h1{font-size:22px;margin:24px 0 4px}h2{font-size:17px;margin:32px 0 10px;border-
 // ---------------------------------------------------------------- メイン
 
 async function main() {
-  if (!MOCK && (!APP_ID || !ACCESS_KEY)) {
+  if (!MOCK && IS_SHEET && !SHEET_PUB_ID && !SHEET_CSV_DIR) {
+    throw new Error('config/site.json の sheetPubId が未設定です(スプレッドシートの「ウェブに公開」IDを設定してください)');
+  }
+  if (!MOCK && !IS_SHEET && (!APP_ID || !ACCESS_KEY)) {
     throw new Error('RAKUTEN_APP_ID / RAKUTEN_ACCESS_KEY が未設定です (テスト時は MOCK=1)');
   }
+  console.log(`取得元: ${MOCK ? 'ダミーデータ' : IS_SHEET ? 'スプレッドシート' : '楽天ウェブサービスAPI'}`);
   const mockFail = new Set((process.env.MOCK_FAIL ?? '').split(',').filter(Boolean));
 
   const hist = await buildHistoryIndex();
@@ -476,7 +602,7 @@ async function main() {
   for (const [i, g] of genres.entries()) {
     try {
       if (MOCK && mockFail.has(g.slug)) throw new Error('(テスト)取得失敗を再現');
-      const items = MOCK ? mockRanking(g) : await fetchRanking(g);
+      const items = MOCK ? mockRanking(g) : IS_SHEET ? await fetchSheetRanking(g) : await fetchRanking(g);
       if (items.length < 3) throw new Error(`取得件数が少なすぎます(${items.length}件)`);
       R[g.slug] = { items, fresh: true, dataDate: TODAY };
       console.log(`✓ ${g.name}: ${items.length}件`);
@@ -489,10 +615,12 @@ async function main() {
         console.warn(`  → ${saved.date ?? '日付不明'}のデータを「古いデータ」として表示します`);
       }
     }
-    if (!MOCK && i < genres.length - 1) await sleep(1200); // APIへの負荷配慮
+    if (!MOCK && !SHEET_CSV_DIR && i < genres.length - 1) await sleep(IS_SHEET ? 400 : 1200); // 取得先への負荷配慮
   }
   const freshCount = Object.values(R).filter((r) => r.fresh).length;
   if (freshCount === 0) throw new Error('全ジャンルの取得に失敗したため中断します');
+  // データがないジャンルは、ナビ・サイトマップから外す(リンク切れを防ぐ)
+  genres = genres.filter((g) => R[g.slug]);
 
   // ---- 分析
   for (const g of genres) {
@@ -562,6 +690,7 @@ ${moverHtml}
     const label = meta.prevLabel || '前日';
     const dateLabel = stale ? fmtMD(r.dataDate || TODAY) : fmtMD(TODAY);
 
+    const hasDetail = items.some((i) => i.price > 0);
     const rising = pickRising(items), fresh = pickNew(items), cuts = pickCuts(items);
     const cnt = { up: items.filter((i) => i.delta >= 5).length, nw: items.filter((i) => i.isNew).length, cut: cuts.length };
 
@@ -571,20 +700,21 @@ ${moverHtml}
     const staleBanner = stale
       ? `<p class="stale">※このジャンルは最新データの取得に失敗したため、<b>${esc(r.dataDate ? fmtMD(r.dataDate) : '過去')}時点</b>の情報を表示しています。順位・価格は現在と異なる場合があります。変動情報は表示していません。</p>` : '';
     const histNote = !stale && !meta.hasPrev
-      ? '<p class="note">順位の変動・価格の変化・7日間の推移は、データが溜まる2日目以降に表示されます。</p>' : '';
+      ? `<p class="note">順位の変動・${hasDetail ? '価格の変化・' : ''}7日間の推移は、データが溜まる2日目以降に表示されます。</p>` : '';
+    const trend = trendText(g, items, meta, stale);
 
     const body = `<h1>楽天市場 ${esc(g.name)}ランキング</h1>
 <p class="lead">${esc(g.name)}ジャンルのリアルタイムランキング TOP${items.length}。${stale ? `${esc(dateLabel)}時点のデータです。` : `${esc(NOW_LABEL)} に更新しました。`}</p>
 ${staleBanner}${histNote}
 ${sameGroupNav(g.slug)}
 <h2>${stale ? '注目商品' : '今日の注目商品'} TOP${Math.min(5, items.length)}</h2>
-<p class="lead">順位に加えて、${stale ? '' : '急上昇・新着・値下がり・連続ランクインを加味して'}選んでいます。</p>
+<p class="lead">順位に加えて、${stale ? '' : `急上昇・新着・${hasDetail ? '値下がり・' : ''}連続ランクインを加味して`}選んでいます。</p>
 ${miniList(pickHighlights(items), { prevLabel: label })}
 ${stale ? '' : section('急上昇した商品', rising, `${esc(label)}から5位以上順位を上げた商品です。`)}
 ${stale ? '' : section('新しくランクインした商品', fresh, `${esc(label)}はTOP${items.length}圏外だった商品です。`)}
 ${stale ? '' : section('価格が下がった商品', cuts, `${esc(label)}より価格が下がった商品です(下落率の大きい順)。`)}
-<h2>${esc(g.name)}ランキングの傾向</h2>
-<div class="trendbox">${esc(trendText(g, items, meta, stale))}</div>
+${trend ? `<h2>${esc(g.name)}ランキングの傾向</h2>
+<div class="trendbox">${esc(trend)}</div>` : ''}
 <h2>${esc(g.name)}ランキング TOP${items.length}</h2>
 <p class="lead">矢印は${esc(label)}比の順位変動、折れ線は直近${TREND_DAYS}日の順位推移(上ほど上位)です。</p>
 <ul class="list">${items.map((it) => card(it, { prevLabel: label })).join('\n')}</ul>
@@ -593,7 +723,7 @@ ${allGenresNav('../', g.slug)}`;
 
     const descParts = [`楽天市場の${g.name}ジャンルで今売れている商品TOP${items.length}。`];
     if (!stale && meta.hasPrev) {
-      descParts.push(`急上昇${cnt.up}件・新着ランクイン${cnt.nw}件・値下がり${cnt.cut}件。`);
+      descParts.push(`急上昇${cnt.up}件・新着ランクイン${cnt.nw}件${hasDetail ? `・値下がり${cnt.cut}件` : ''}。`);
     }
     descParts.push(`毎日更新(${dateLabel}${stale ? '時点' : '更新'})。`);
 

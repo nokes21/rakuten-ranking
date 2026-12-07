@@ -4,5 +4,7 @@
   "baseUrl": "https://nokes21.github.io/rakuten-ranking",
   "allowedOrigin": "https://nokes21.github.io",
   "affiliateId": "55c89ea4.29b98f70.55c89ea5.eb2be847",
-  "topN": 30
+  "topN": 50,
+  "source": "sheet",
+  "sheetPubId": ""
 }
