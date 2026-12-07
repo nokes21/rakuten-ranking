@@ -33,10 +33,11 @@ GitHub Actions(毎日 9:30 JST)
 ## 初回セットアップ(sheet モード)
 
 1. **スプレッドシートを「ウェブに公開」する**
-   スプレッドシート → ファイル → 共有 → ウェブに公開 → 「ドキュメント全体」 → 公開
+   スプレッドシート → ファイル → 共有 → ウェブに公開 → 「ドキュメント全体」 → 「ウェブページ」 → 公開
    表示されたURL(`https://docs.google.com/spreadsheets/d/e/2PACX-.../pubhtml`)の `2PACX-...` の部分を、
-   `config/site.json` の `sheetPubId` に設定します。
-   ※ 公開すると、そのURLを知っている人は全タブを読めます(記事キューや設定タブを含む)。
+   GitHub の Secrets に `SHEET_PUB_ID` という名前で登録します
+   (Settings → Secrets and variables → Actions → New repository secret)。
+   ※ このリポジトリは公開のため、IDをファイルに書かないでください。公開すると、そのURLを知っている人は全タブを読めます(記事キューや設定タブを含む)。
 2. **Pages を有効化**
    Settings → Pages → Build and deployment → Source を **GitHub Actions** にする
 3. **初回実行**
@@ -72,7 +73,7 @@ GitHub Actions(毎日 9:30 JST)
 
 ## 設定ファイル
 
-- `config/site.json` … サイト名、公開URL、アフィリエイトID、表示件数(topN)、取得元(source)、シートの公開ID(sheetPubId)
+- `config/site.json` … サイト名、公開URL、アフィリエイトID、表示件数(topN)、取得元(source)
 - `config/genres.json` … 対象ジャンル(`enabled` で表示のON/OFF、`sheet` でシートのタブとgid)
 
 ## ローカルでの動作確認

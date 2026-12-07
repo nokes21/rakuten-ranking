@@ -4,7 +4,7 @@
 // 環境変数:
 //   RAKUTEN_APP_ID / RAKUTEN_ACCESS_KEY ... 楽天ウェブサービスの認証情報(GitHub Secrets)
 //   RANKING_SOURCE=api|sheet             ... データの取得元(既定は config/site.json の source)
-//   SHEET_PUB_ID                         ... sheet モード: スプレッドシートの「ウェブに公開」ID(既定は site.json の sheetPubId)
+//   SHEET_PUB_ID                         ... sheet モード: スプレッドシートの「ウェブに公開」ID(GitHub Secrets に登録。公開リポジトリに書かない)
 //   SHEET_CSV_DIR                        ... sheet モード: ネットを使わずローカルのCSV(<gid>.csv)を読む(動作確認用)
 //   MOCK=1                               ... 外部に接続せずダミーデータで生成(動作確認用)
 //   BUILD_DATE=YYYY-MM-DD                ... 日付を上書き(動作確認用)
@@ -585,7 +585,7 @@ h1{font-size:22px;margin:24px 0 4px}h2{font-size:17px;margin:32px 0 10px;border-
 
 async function main() {
   if (!MOCK && IS_SHEET && !SHEET_PUB_ID && !SHEET_CSV_DIR) {
-    throw new Error('config/site.json の sheetPubId が未設定です(スプレッドシートの「ウェブに公開」IDを設定してください)');
+    throw new Error('SHEET_PUB_ID が未設定です(GitHub の Secrets に、スプレッドシートの「ウェブに公開」IDを登録してください)');
   }
   if (!MOCK && !IS_SHEET && (!APP_ID || !ACCESS_KEY)) {
     throw new Error('RAKUTEN_APP_ID / RAKUTEN_ACCESS_KEY が未設定です (テスト時は MOCK=1)');
