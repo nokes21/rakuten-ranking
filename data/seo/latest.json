@@ -1,19 +1,19 @@
 {
- "generated": "2026-12-07T07:14:33.713Z",
+ "generated": "2026-12-14T09:48:07.838Z",
  "site": "https://nokes21.github.io/rakuten-ranking/",
  "period": {
+  "startDate": "2026-12-05",
+  "endDate": "2026-12-11"
+ },
+ "prevPeriod": {
   "startDate": "2026-11-28",
   "endDate": "2026-12-04"
  },
- "prevPeriod": {
-  "startDate": "2026-11-21",
-  "endDate": "2026-11-27"
- },
  "total": {
   "clicks": 0,
-  "impressions": 0,
+  "impressions": 3,
   "ctr": 0,
-  "position": 0
+  "position": 21.666666666666668
  },
  "prevTotal": {
   "clicks": 0,
@@ -21,9 +21,84 @@
   "ctr": 0,
   "position": 0
  },
- "queries": [],
- "pages": [],
- "daily": [],
+ "queries": [
+  {
+   "keys": [
+    "楽天 レディース ランキング"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 44
+  }
+ ],
+ "pages": [
+  {
+   "keys": [
+    "https://nokes21.github.io/rakuten-ranking/"
+   ],
+   "clicks": 0,
+   "impressions": 3,
+   "ctr": 0,
+   "position": 21.666666666666668
+  }
+ ],
+ "daily": [
+  {
+   "keys": [
+    "2026-12-06"
+   ],
+   "clicks": 0,
+   "impressions": 0,
+   "ctr": 0,
+   "position": 0
+  },
+  {
+   "keys": [
+    "2026-12-07"
+   ],
+   "clicks": 0,
+   "impressions": 0,
+   "ctr": 0,
+   "position": 0
+  },
+  {
+   "keys": [
+    "2026-12-08"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 9
+  },
+  {
+   "keys": [
+    "2026-12-09"
+   ],
+   "clicks": 0,
+   "impressions": 0,
+   "ctr": 0,
+   "position": 0
+  },
+  {
+   "keys": [
+    "2026-12-10"
+   ],
+   "clicks": 0,
+   "impressions": 2,
+   "ctr": 0,
+   "position": 28
+  },
+  {
+   "keys": [
+    "2026-12-11"
+   ],
+   "clicks": 0,
+   "impressions": 0,
+   "ctr": 0,
+   "position": 0
+  }
+ ],
  "sitemaps": [
   {
    "path": "https://nokes21.github.io/rakuten-ranking/sitemap.xml",
