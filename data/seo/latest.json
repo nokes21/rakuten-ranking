@@ -1,35 +1,35 @@
 {
- "generated": "2026-12-14T09:48:07.838Z",
+ "generated": "2026-12-21T00:52:06.574Z",
  "site": "https://nokes21.github.io/rakuten-ranking/",
  "period": {
+  "startDate": "2026-12-12",
+  "endDate": "2026-12-18"
+ },
+ "prevPeriod": {
   "startDate": "2026-12-05",
   "endDate": "2026-12-11"
  },
- "prevPeriod": {
-  "startDate": "2026-11-28",
-  "endDate": "2026-12-04"
- },
  "total": {
+  "clicks": 0,
+  "impressions": 7,
+  "ctr": 0,
+  "position": 8
+ },
+ "prevTotal": {
   "clicks": 0,
   "impressions": 3,
   "ctr": 0,
   "position": 21.666666666666668
  },
- "prevTotal": {
-  "clicks": 0,
-  "impressions": 0,
-  "ctr": 0,
-  "position": 0
- },
  "queries": [
   {
    "keys": [
-    "楽天 レディース ランキング"
+    "楽天デイリーランキング"
    ],
    "clicks": 0,
-   "impressions": 1,
+   "impressions": 2,
    "ctr": 0,
-   "position": 44
+   "position": 7
   }
  ],
  "pages": [
@@ -38,15 +38,15 @@
     "https://nokes21.github.io/rakuten-ranking/"
    ],
    "clicks": 0,
-   "impressions": 3,
+   "impressions": 7,
    "ctr": 0,
-   "position": 21.666666666666668
+   "position": 8
   }
  ],
  "daily": [
   {
    "keys": [
-    "2026-12-06"
+    "2026-12-12"
    ],
    "clicks": 0,
    "impressions": 0,
@@ -55,48 +55,57 @@
   },
   {
    "keys": [
-    "2026-12-07"
-   ],
-   "clicks": 0,
-   "impressions": 0,
-   "ctr": 0,
-   "position": 0
-  },
-  {
-   "keys": [
-    "2026-12-08"
-   ],
-   "clicks": 0,
-   "impressions": 1,
-   "ctr": 0,
-   "position": 9
-  },
-  {
-   "keys": [
-    "2026-12-09"
-   ],
-   "clicks": 0,
-   "impressions": 0,
-   "ctr": 0,
-   "position": 0
-  },
-  {
-   "keys": [
-    "2026-12-10"
+    "2026-12-13"
    ],
    "clicks": 0,
    "impressions": 2,
    "ctr": 0,
-   "position": 28
+   "position": 9.5
   },
   {
    "keys": [
-    "2026-12-11"
+    "2026-12-14"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 1
+  },
+  {
+   "keys": [
+    "2026-12-15"
    ],
    "clicks": 0,
    "impressions": 0,
    "ctr": 0,
    "position": 0
+  },
+  {
+   "keys": [
+    "2026-12-16"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 11
+  },
+  {
+   "keys": [
+    "2026-12-17"
+   ],
+   "clicks": 0,
+   "impressions": 2,
+   "ctr": 0,
+   "position": 10
+  },
+  {
+   "keys": [
+    "2026-12-18"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 5
   }
  ],
  "sitemaps": [

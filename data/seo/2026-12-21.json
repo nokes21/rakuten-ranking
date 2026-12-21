@@ -1,0 +1,187 @@
+{
+ "generated": "2026-12-21T00:52:06.574Z",
+ "site": "https://nokes21.github.io/rakuten-ranking/",
+ "period": {
+  "startDate": "2026-12-12",
+  "endDate": "2026-12-18"
+ },
+ "prevPeriod": {
+  "startDate": "2026-12-05",
+  "endDate": "2026-12-11"
+ },
+ "total": {
+  "clicks": 0,
+  "impressions": 7,
+  "ctr": 0,
+  "position": 8
+ },
+ "prevTotal": {
+  "clicks": 0,
+  "impressions": 3,
+  "ctr": 0,
+  "position": 21.666666666666668
+ },
+ "queries": [
+  {
+   "keys": [
+    "楽天デイリーランキング"
+   ],
+   "clicks": 0,
+   "impressions": 2,
+   "ctr": 0,
+   "position": 7
+  }
+ ],
+ "pages": [
+  {
+   "keys": [
+    "https://nokes21.github.io/rakuten-ranking/"
+   ],
+   "clicks": 0,
+   "impressions": 7,
+   "ctr": 0,
+   "position": 8
+  }
+ ],
+ "daily": [
+  {
+   "keys": [
+    "2026-12-12"
+   ],
+   "clicks": 0,
+   "impressions": 0,
+   "ctr": 0,
+   "position": 0
+  },
+  {
+   "keys": [
+    "2026-12-13"
+   ],
+   "clicks": 0,
+   "impressions": 2,
+   "ctr": 0,
+   "position": 9.5
+  },
+  {
+   "keys": [
+    "2026-12-14"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 1
+  },
+  {
+   "keys": [
+    "2026-12-15"
+   ],
+   "clicks": 0,
+   "impressions": 0,
+   "ctr": 0,
+   "position": 0
+  },
+  {
+   "keys": [
+    "2026-12-16"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 11
+  },
+  {
+   "keys": [
+    "2026-12-17"
+   ],
+   "clicks": 0,
+   "impressions": 2,
+   "ctr": 0,
+   "position": 10
+  },
+  {
+   "keys": [
+    "2026-12-18"
+   ],
+   "clicks": 0,
+   "impressions": 1,
+   "ctr": 0,
+   "position": 5
+  }
+ ],
+ "sitemaps": [
+  {
+   "path": "https://nokes21.github.io/rakuten-ranking/sitemap.xml",
+   "errors": "0",
+   "warnings": "0",
+   "submitted": []
+  }
+ ],
+ "index": [
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/",
+   "verdict": "PASS",
+   "state": "送信して登録されました",
+   "lastCrawl": "2026-12-07T07:05:35Z"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/ldyfashion/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/shoes/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/bag/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/accessory/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/gourmet/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/pcgadget/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/homeapp/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/kitchen/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/beautycosme/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/games/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/books/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  },
+  {
+   "url": "https://nokes21.github.io/rakuten-ranking/baby/",
+   "verdict": "NEUTRAL",
+   "state": "URL が Google に認識されていません"
+  }
+ ]
+}
